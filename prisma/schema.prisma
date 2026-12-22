@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Все денежные поля — в копейках (Int).
+
+enum MarketplaceCode {
+  OZON
+  WB
+}
+
+enum ExpenseType {
+  COMMISSION
+  LOGISTICS
+  ADVERTISING
+}
+
+model Product {
+  id        Int        @id @default(autoincrement())
+  /// Внутренний артикул
+  sku       String     @unique
+  name      String
+  listings  Listing[]
+  purchases Purchase[]
+
+  @@map("products")
+}
+
+model Marketplace {
+  id       Int             @id @default(autoincrement())
+  code     MarketplaceCode @unique
+  name     String
+  listings Listing[]
+
+  @@map("marketplaces")
+}
+
+/// Карточка товара на площадке: у одного товара на Ozon и WB разные ID
+model Listing {
+  id            Int         @id @default(autoincrement())
+  productId     Int
+  marketplaceId Int
+  /// offer_id / nmID площадки
+  externalSku   String
+  product       Product     @relation(fields: [productId], references: [id])
+  marketplace   Marketplace @relation(fields: [marketplaceId], references: [id])
+  sales         Sale[]
+
+  @@unique([marketplaceId, externalSku])
+  @@index([productId])
+  @@map("listings")
+}
+
+/// Поступление = партия FIFO
+model Purchase {
+  id          Int              @id @default(autoincrement())
+  productId   Int
+  date        DateTime         @db.Date
+  quantity    Int
+  unitCost    Int
+  createdAt   DateTime         @default(now())
+  product     Product          @relation(fields: [productId], references: [id])
+  allocations FifoAllocation[]
+
+  @@index([productId, date])
+  @@map("purchases")
+}
+
+model Sale {
+  id          Int              @id @default(autoincrement())
+  listingId   Int
+  /// ID операции площадки: повторный импорт обновляет запись по этому ключу
+  externalId  String?
+  date        DateTime         @db.Date
+  quantity    Int
+  unitPrice   Int
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  listing     Listing          @relation(fields: [listingId], references: [id])
+  expenses    SaleExpense[]
+  allocations FifoAllocation[]
+  returns     Return[]
+
+  @@unique([listingId, externalId])
+  @@index([date])
+  @@map("sales")
+}
+
+model SaleExpense {
+  id     Int         @id @default(autoincrement())
+  saleId Int
+  type   ExpenseType
+  amount Int
+  sale   Sale        @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([saleId])
+  @@map("sale_expenses")
+}
+
+/// Производные данные: полностью пересчитываются по товару
+model FifoAllocation {
+  id         Int      @id @default(autoincrement())
+  saleId     Int
+  purchaseId Int
+  quantity   Int
+  /// Снимок цены партии
+  unitCost   Int
+  sale       Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  /// Restrict: удаление поступления не должно молча занижать себестоимость
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+
+  @@unique([saleId, purchaseId])
+  @@index([purchaseId])
+  @@map("fifo_allocations")
+}
+
+model Return {
+  id           Int      @id @default(autoincrement())
+  saleId       Int
+  externalId   String?
+  date         DateTime @db.Date
+  quantity     Int
+  refundAmount Int
+  createdAt    DateTime @default(now())
+  sale         Sale     @relation(fields: [saleId], references: [id])
+
+  @@unique([saleId, externalId])
+  @@map("returns")
+}
