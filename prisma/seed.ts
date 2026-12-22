@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { createPrismaClient } from "@/server/db";
-import { seedDatabase } from "./seed-data";
+import { seedDatabase } from "@/server/seed-data";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL);
 

@@ -18,3 +18,19 @@ export function fromIsoDate(value: IsoDate): Date {
   }
   return date;
 }
+
+export function addDays(value: IsoDate, days: number): IsoDate {
+  const date = fromIsoDate(value);
+  date.setUTCDate(date.getUTCDate() + days);
+  return toIsoDate(date);
+}
+
+/** Сегодня по Москве: UTC+3 круглый год, перехода на летнее время нет. */
+export function todayInMoscow(now: Date = new Date()): IsoDate {
+  return toIsoDate(new Date(now.getTime() + 3 * 60 * 60 * 1000));
+}
+
+/** '2026-12-05' → '05.12.2026' */
+export function formatDate(value: IsoDate): string {
+  return value.split("-").reverse().join(".");
+}

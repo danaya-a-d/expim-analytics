@@ -1,13 +1,15 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
+import type { ProfitMetrics } from "@/domain/profit";
 import { rub } from "@/lib/money";
 import { createPrismaClient } from "@/server/db";
 import { addPurchase, addSale, NotFoundError, SaleRejectedError } from "@/server/operations";
-import { getProfitReport, type ProfitMetrics } from "@/server/profit-report";
+import { getProfitReport } from "@/server/profit-report";
+import { getOperationBounds, listPurchases, listSales } from "@/server/lists";
 import { getSaleDetails } from "@/server/sale-details";
 import type { AddSaleInput } from "@/server/schemas";
 import { getStockReport } from "@/server/stock-report";
-import { seedDatabase } from "../../prisma/seed-data";
+import { seedDatabase } from "@/server/seed-data";
 import { getTestDatabaseUrl } from "./test-database";
 
 const prisma = createPrismaClient(getTestDatabaseUrl());
@@ -192,6 +194,32 @@ describe("детализация продажи", () => {
   });
 });
 
+describe("списки операций", () => {
+  beforeAll(seed);
+
+  it("продажи за период включительно, новые сверху, с расчётом прибыли", async () => {
+    const sales = await listSales(prisma, { from: "2026-12-05", to: "2026-12-06" });
+
+    expect(sales.map((s) => [s.date, s.marketplace.code, s.revenue, s.cost, s.expensesTotal, s.profit])).toEqual([
+      ["2026-12-06", "WB", rub(1500), rub(1000), rub(300), rub(200)],
+      ["2026-12-05", "OZON", rub(3000), rub(1800), rub(550), rub(650)],
+    ]);
+  });
+
+  it("поступления за период включительно, новые сверху", async () => {
+    const purchases = await listPurchases(prisma, { from: "2026-12-03", to: "2026-12-04" });
+
+    expect(purchases.map((p) => [p.date, p.productName, p.quantity, p.unitCost, p.total])).toEqual([
+      ["2026-12-04", "Товар Б", 5, rub(600), rub(3000)],
+      ["2026-12-03", "Товар А", 3, rub(1000), rub(3000)],
+    ]);
+  });
+
+  it("границы: первая и последняя операция", async () => {
+    expect(await getOperationBounds(prisma)).toEqual({ from: "2026-12-01", to: "2026-12-07" });
+  });
+});
+
 describe("операции", () => {
   beforeEach(seed);
 
@@ -222,7 +250,7 @@ describe("операции", () => {
     expect(error).toBeInstanceOf(SaleRejectedError);
     expect(error).toMatchObject({
       code: "INSUFFICIENT_STOCK",
-      message: "Недостаточно товара «Товар А» на 2026-12-08: нужно 2 шт., доступно 1 шт.",
+      message: "Недостаточно товара «Товар А» на 08.12.2026: нужно 2 шт., доступно 1 шт.",
     });
     expect(await snapshot()).toEqual(before);
   });
@@ -232,8 +260,8 @@ describe("операции", () => {
 
     // На 04.12 есть 4 шт., но тогда их не хватит продаже от 05.12
     await expect(addSale(prisma, saleInput({ date: "2026-12-04", quantity: 3 }))).rejects.toThrow(
-      "Нельзя добавить продажу от 2026-12-04: товара «Товар А» не хватит " +
-        "для уже проведённой продажи от 2026-12-05 (нужно 2 шт., доступно 1 шт.)",
+      "Нельзя добавить продажу от 04.12.2026: товара «Товар А» не хватит " +
+        "для уже проведённой продажи от 05.12.2026 (нужно 2 шт., доступно 1 шт.)",
     );
     expect(await snapshot()).toEqual(before);
   });

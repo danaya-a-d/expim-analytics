@@ -8,3 +8,14 @@ export function createPrismaClient(connectionString: string | undefined): Prisma
 
 /** Для чтения: подходит и клиент, и открытая транзакция. */
 export type Db = PrismaClient | Prisma.TransactionClient;
+
+const globalForPrisma = globalThis as typeof globalThis & { prisma?: PrismaClient };
+
+/**
+ * Один клиент на приложение. globalThis переживает горячую перезагрузку модулей
+ * в dev, иначе каждая правка открывала бы новый пул соединений. Создаётся при
+ * первом обращении: `next build` импортирует модуль, а база ему не нужна.
+ */
+export function getPrisma(): PrismaClient {
+  return (globalForPrisma.prisma ??= createPrismaClient(process.env.DATABASE_URL));
+}

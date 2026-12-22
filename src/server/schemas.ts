@@ -3,7 +3,7 @@ import { z } from "zod";
 /** Верхняя граница колонок Int в PostgreSQL. */
 const INT_MAX = 2_147_483_647;
 
-const id = z.int().positive().max(INT_MAX);
+const id = (message: string) => z.int(message).positive(message).max(INT_MAX, message);
 const quantity = z
   .int("Количество должно быть целым числом")
   .positive("Количество должно быть больше нуля")
@@ -13,7 +13,7 @@ const kopecks = z
   .nonnegative("Сумма не может быть отрицательной")
   .max(INT_MAX, "Слишком большая сумма");
 
-export const isoDateSchema = z.iso.date("Ожидается дата в формате YYYY-MM-DD");
+export const isoDateSchema = z.iso.date("Укажите дату");
 
 export const periodSchema = z
   .object({ from: isoDateSchema, to: isoDateSchema })
@@ -23,14 +23,14 @@ export const periodSchema = z
   });
 
 export const addPurchaseSchema = z.object({
-  productId: id,
+  productId: id("Выберите товар"),
   date: isoDateSchema,
   quantity,
   unitCost: kopecks,
 });
 
 export const addSaleSchema = z.object({
-  listingId: id,
+  listingId: id("Выберите товар и площадку"),
   date: isoDateSchema,
   quantity,
   unitPrice: kopecks,

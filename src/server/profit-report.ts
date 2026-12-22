@@ -1,28 +1,7 @@
-import type { MarketplaceCode } from "@/generated/prisma/client";
+import type { ProfitMetrics, ProfitReportRow } from "@/domain/profit";
 import type { Db } from "./db";
 import { periodSchema, type Period } from "./schemas";
 import { toNumber } from "./to-number";
-
-/** Деньги в копейках. */
-export interface ProfitMetrics {
-  quantity: number;
-  revenue: number;
-  cost: number;
-  commission: number;
-  logistics: number;
-  advertising: number;
-  profit: number;
-  /** Доля от выручки (0.25 = 25%); null при нулевой выручке */
-  margin: number | null;
-}
-
-export interface ProfitReportRow extends ProfitMetrics {
-  productId: number;
-  productName: string;
-  marketplaceId: number;
-  marketplaceCode: MarketplaceCode;
-  marketplaceName: string;
-}
 
 export interface ProfitReport {
   rows: ProfitReportRow[];

@@ -1,6 +1,6 @@
 import { InsufficientStockError } from "@/domain/errors";
 import type { PrismaClient } from "@/generated/prisma/client";
-import { fromIsoDate } from "@/lib/date";
+import { formatDate, fromIsoDate } from "@/lib/date";
 import { lockProduct, recalculateFifo } from "./recalculate-fifo";
 import {
   addPurchaseSchema,
@@ -88,9 +88,9 @@ export async function addSale(
       // Продажа задним числом может пройти сама, но отнять товар у более поздней.
       const message =
         error.saleId === id
-          ? `Недостаточно товара «${name}» на ${error.saleDate}: ${numbers}`
-          : `Нельзя добавить продажу от ${sale.date}: товара «${name}» не хватит ` +
-            `для уже проведённой продажи от ${error.saleDate} (${numbers})`;
+          ? `Недостаточно товара «${name}» на ${formatDate(error.saleDate)}: ${numbers}`
+          : `Нельзя добавить продажу от ${formatDate(sale.date)}: товара «${name}» не хватит ` +
+            `для уже проведённой продажи от ${formatDate(error.saleDate)} (${numbers})`;
       throw new SaleRejectedError(message, error);
     }
     return { id };

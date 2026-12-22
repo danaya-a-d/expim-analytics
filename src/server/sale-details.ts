@@ -1,4 +1,4 @@
-import type { ExpenseType, MarketplaceCode } from "@/generated/prisma/client";
+import type { ExpenseType, MarketplaceCode, Prisma } from "@/generated/prisma/client";
 import { toIsoDate, type IsoDate } from "@/lib/date";
 import type { Db } from "./db";
 
@@ -7,7 +7,7 @@ export interface SaleDetails {
   saleId: number;
   date: IsoDate;
   product: { id: number; name: string };
-  marketplace: { code: MarketplaceCode; name: string };
+  marketplace: { id: number; code: MarketplaceCode; name: string };
   quantity: number;
   unitPrice: number;
   revenue: number;
@@ -25,21 +25,28 @@ export interface SaleDetails {
   profit: number;
 }
 
+/** Всё, что нужно toSaleDetails. */
+export const saleDetailsInclude = {
+  listing: { include: { product: true, marketplace: true } },
+  expenses: { orderBy: [{ type: "asc" }, { id: "asc" }] },
+  allocations: {
+    include: { purchase: true },
+    orderBy: [{ purchase: { date: "asc" } }, { purchaseId: "asc" }],
+  },
+} satisfies Prisma.SaleInclude;
+
+type SaleWithDetails = Prisma.SaleGetPayload<{ include: typeof saleDetailsInclude }>;
+
 /** Расшифровка прибыли одной продажи; null, если продажи нет. */
 export async function getSaleDetails(db: Db, saleId: number): Promise<SaleDetails | null> {
   const sale = await db.sale.findUnique({
     where: { id: saleId },
-    include: {
-      listing: { include: { product: true, marketplace: true } },
-      expenses: { orderBy: [{ type: "asc" }, { id: "asc" }] },
-      allocations: {
-        include: { purchase: true },
-        orderBy: [{ purchase: { date: "asc" } }, { purchaseId: "asc" }],
-      },
-    },
+    include: saleDetailsInclude,
   });
-  if (!sale) return null;
+  return sale && toSaleDetails(sale);
+}
 
+export function toSaleDetails(sale: SaleWithDetails): SaleDetails {
   const revenue = sale.quantity * sale.unitPrice;
   const batches = sale.allocations.map((a) => ({
     purchaseId: a.purchaseId,
@@ -56,6 +63,7 @@ export async function getSaleDetails(db: Db, saleId: number): Promise<SaleDetail
     date: toIsoDate(sale.date),
     product: { id: sale.listing.product.id, name: sale.listing.product.name },
     marketplace: {
+      id: sale.listing.marketplace.id,
       code: sale.listing.marketplace.code,
       name: sale.listing.marketplace.name,
     },
