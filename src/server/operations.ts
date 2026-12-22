@@ -1,6 +1,6 @@
 import { InsufficientStockError } from "@/domain/errors";
 import type { PrismaClient } from "@/generated/prisma/client";
-import { formatDate, fromIsoDate } from "@/lib/date";
+import { formatDate, fromIsoDate, todayInMoscow } from "@/lib/date";
 import { lockProduct, recalculateFifo } from "./recalculate-fifo";
 import {
   addPurchaseSchema,
@@ -30,8 +30,9 @@ export class SaleRejectedError extends Error {
 export async function addPurchase(
   prisma: PrismaClient,
   input: AddPurchaseInput,
+  today = todayInMoscow(),
 ): Promise<{ id: number }> {
-  const { productId, date, quantity, unitCost } = addPurchaseSchema.parse(input);
+  const { productId, date, quantity, unitCost } = addPurchaseSchema(today).parse(input);
 
   return prisma.$transaction(async (tx) => {
     if (!(await lockProduct(tx, productId))) {
@@ -52,8 +53,9 @@ export async function addPurchase(
 export async function addSale(
   prisma: PrismaClient,
   input: AddSaleInput,
+  today = todayInMoscow(),
 ): Promise<{ id: number }> {
-  const sale = addSaleSchema.parse(input);
+  const sale = addSaleSchema(today).parse(input);
 
   return prisma.$transaction(async (tx) => {
     const listing = await tx.listing.findUnique({

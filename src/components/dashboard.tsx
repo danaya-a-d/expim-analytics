@@ -3,6 +3,12 @@
 import Link from "next/link";
 import { useRef, useState, type KeyboardEvent } from "react";
 import {
+  describeExpenses,
+  EXPENSE_KINDS,
+  EXPENSE_LABELS,
+  type ExpenseKind,
+} from "@/domain/expenses";
+import {
   groupProfit,
   shareOf,
   totalExpenses,
@@ -12,7 +18,7 @@ import {
 import { formatDate } from "@/lib/date";
 import { formatMoney, formatPercent } from "@/lib/money";
 import type { DashboardData } from "@/server/dashboard";
-import { Drilldown, EXPENSE_LABELS, type DrilldownQuery, type ExpenseKind } from "./drilldown";
+import { Drilldown, type DrilldownQuery } from "./drilldown";
 import { PurchaseForm, ResetForm, SaleForm } from "./operation-forms";
 import { PeriodPicker } from "./period-picker";
 import { useUrlChoice } from "./url-state";
@@ -76,7 +82,14 @@ export function Dashboard({ data }: { data: DashboardData }) {
           )}
         </div>
 
-        {sales.length === 0 && (
+        {data.productOptions.length === 0 ? (
+          <p className="empty">
+            В базе пока нет ни товаров, ни операций.{" "}
+            <button type="button" className="link" onClick={() => setDialog({ type: "reset" })}>
+              Загрузить данные из задания
+            </button>
+          </p>
+        ) : sales.length === 0 ? (
           <p className="empty">
             {!data.hasOperations
               ? "Операций пока нет. Начните с поступления товара."
@@ -85,6 +98,8 @@ export function Dashboard({ data }: { data: DashboardData }) {
               <Link href="/">Показать весь период</Link>
             )}
           </p>
+        ) : (
+          <p className="hint tap-hint">Нажмите на показатель, чтобы увидеть расчёт</p>
         )}
 
         <Summary total={report.total} stock={stock} to={period.to} onOpen={openQuery} />
@@ -314,8 +329,6 @@ function ProfitCells({ metrics }: { metrics: ProfitMetrics }) {
   );
 }
 
-const EXPENSE_KINDS = Object.keys(EXPENSE_LABELS) as ExpenseKind[];
-
 function ExpenseSection({ data, onOpen }: { data: DashboardData; onOpen: OpenQuery }) {
   const marketplaces = groupProfit(data.report.rows, "marketplace").sort(
     (a, b) => (a.marketplaceId ?? 0) - (b.marketplaceId ?? 0),
@@ -336,6 +349,7 @@ function ExpenseSection({ data, onOpen }: { data: DashboardData; onOpen: OpenQue
         <h2 id="expenses-title">Расходы</h2>
         <p className="hint">Процент показывает долю от выручки площадки.</p>
       </div>
+      <p className="insight">{describeExpenses(data.report.rows).join(" ")}</p>
       <div className="table-scroll">
         <table className="data matrix">
           <thead>
@@ -369,7 +383,7 @@ function ExpenseSection({ data, onOpen }: { data: DashboardData; onOpen: OpenQue
                           })
                         }
                       >
-                        {formatMoney(amount)}
+                        <span className="amount">{formatMoney(amount)}</span>
                         <small>{share === null ? "нет выручки" : formatPercent(share)}</small>
                       </button>
                     </td>
@@ -403,7 +417,7 @@ function StockSection({ stock, to }: { stock: DashboardData["stock"]; to: string
                 <b className="num">{formatMoney(p.value)}</b>
               </summary>
               <div className="table-scroll">
-                <table className="data">
+                <table className="data batches">
                   <thead>
                     <tr>
                       <th scope="col">Партия от</th>

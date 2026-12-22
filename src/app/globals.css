@@ -375,6 +375,39 @@ select {
 }
 
 /* Таблицы */
+/* Знак «откроется расчёт»: виден всегда, потому что на телефоне нет наведения */
+.figure > span::after,
+.row-button::before,
+.amount::after,
+.cell-button small::after,
+.sale-list .num::after {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 0.4em;
+  height: 0.4em;
+  margin-left: 0.5em;
+  border: solid var(--ink-soft);
+  border-width: 1.5px 1.5px 0 0;
+  rotate: 45deg;
+  vertical-align: 0.15em;
+}
+/* На узком экране знак стоит у процента: рядом с суммой ему нет места */
+.cell-button small::after {
+  display: none;
+}
+/* Остатки ниже на этой же странице */
+.figure[href="#stock"] > span::after {
+  rotate: 135deg;
+  vertical-align: 0.3em;
+}
+.tap-hint {
+  margin-bottom: -2rem;
+}
+.insight {
+  max-width: 48rem;
+  margin-bottom: 0.875rem;
+}
 /* Крупные суммы на узком экране прокручивают таблицу, а не страницу */
 .table-scroll {
   overflow-x: auto;
@@ -428,6 +461,13 @@ select {
   font-weight: inherit;
   text-align: inherit;
 }
+.row-button {
+  display: inline-flex;
+  align-items: center;
+}
+.row-button::before {
+  order: 1;
+}
 /* Кликабельна вся строка, а кнопка для клавиатуры и скринридера одна */
 .row-button::after {
   content: "";
@@ -446,8 +486,32 @@ select {
 .cell-button small {
   font-weight: 400;
 }
+/* Проценты и заголовки стоят под цифрами, а не под знаком */
+.cell-button small,
+.matrix thead th:not(:first-child)::after {
+  margin-right: 0.9rem;
+}
+.matrix thead th:not(:first-child)::after {
+  content: "";
+}
 
 /* Остатки */
+/* Фиксированная раскладка: колонки партий стоят одинаково у всех товаров */
+.batches {
+  table-layout: fixed;
+}
+.batches th:nth-child(1) {
+  width: 30%;
+}
+.batches th:nth-child(2) {
+  width: 19%;
+}
+.batches th:nth-child(3) {
+  width: 23%;
+}
+.batches th:nth-child(4) {
+  width: 28%;
+}
 .stock {
   background: var(--surface);
   border-radius: 10px;
@@ -771,9 +835,35 @@ legend {
   .data:not(.stacked) tr > :last-child {
     padding-right: 1rem;
   }
+  .matrix:not(.stacked) :is(th, td) {
+    padding-inline: 0.25rem;
+    font-size: 0.875rem;
+  }
   .stock .data:not(.stacked) :is(th, td) {
     padding-inline: 0.25rem;
     font-size: 0.875rem;
+    /* В узкой колонке крупная сумма переносится, а не налезает на соседнюю */
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .stock .batches:not(.stacked) thead th {
+    font-size: 0.8125rem;
+  }
+  .stock .data:not(.stacked) tr > :first-child {
+    padding-left: 1rem;
+  }
+  .stock .data:not(.stacked) tr > :last-child {
+    padding-right: 1rem;
+  }
+  .amount::after {
+    display: none;
+  }
+  .cell-button small::after {
+    display: inline-block;
+  }
+  .cell-button small,
+  .matrix thead th:not(:first-child)::after {
+    margin-right: 0;
   }
   .stock summary,
   .stock .sum-line {

@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { Golos_Text } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const golos = Golos_Text({ variable: "--font-golos", subsets: ["cyrillic", "latin"] });
+// Golos Text, лицензия OFL: fonts/OFL.txt. Файл в репозитории, чтобы сборка не зависела от Google Fonts.
+const golos = localFont({
+  src: "./fonts/GolosText.woff2",
+  weight: "400 900",
+  variable: "--font-golos",
+});
 
 export const metadata: Metadata = {
   title: "EXPIM: прибыль и остатки",

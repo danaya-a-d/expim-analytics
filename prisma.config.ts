@@ -8,7 +8,8 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
+    // Миграции идут напрямую, минуя пул соединений, если для этого задан DIRECT_URL.
     // Не env(): он падает без переменной, а `prisma generate` база не нужна.
-    url: process.env.DATABASE_URL ?? "",
+    url: process.env.DIRECT_URL || process.env.DATABASE_URL || "",
   },
 });

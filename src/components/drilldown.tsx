@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { EXPENSE_KINDS, EXPENSE_LABELS, type ExpenseKind } from "@/domain/expenses";
 import { totalExpenses } from "@/domain/profit";
 import { formatDate } from "@/lib/date";
 import { formatMoney, formatPercent } from "@/lib/money";
 import type { SaleDetails } from "@/server/sale-details";
 import { Modal } from "./modal";
 
-export type ExpenseKind = "commission" | "logistics" | "advertising";
 export type Metric = "profit" | "revenue" | "cost" | "expenses" | "margin" | ExpenseKind;
 
 export interface DrilldownQuery {
@@ -16,12 +16,6 @@ export interface DrilldownQuery {
   productId?: number;
   marketplaceId?: number;
 }
-
-export const EXPENSE_LABELS: Record<ExpenseKind, string> = {
-  commission: "Комиссия",
-  logistics: "Логистика",
-  advertising: "Реклама",
-};
 
 function expensesByKind(sale: SaleDetails): Record<ExpenseKind, number> {
   const result = { commission: 0, logistics: 0, advertising: 0 };
@@ -179,7 +173,7 @@ function SaleFormula({ sale }: { sale: SaleDetails }) {
           </dt>
           <dd>{formatMoney(-sale.expensesTotal)}</dd>
         </div>
-        {(Object.keys(EXPENSE_LABELS) as ExpenseKind[]).map((kind) => (
+        {EXPENSE_KINDS.map((kind) => (
           <div key={kind}>
             <dt>{EXPENSE_LABELS[kind]}</dt>
             <dd>{formatMoney(expenses[kind])}</dd>

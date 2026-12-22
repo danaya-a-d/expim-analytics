@@ -121,6 +121,7 @@ function InputField(props: {
   type?: "date";
   inputMode?: "numeric" | "decimal";
   defaultValue?: string;
+  max?: string;
 }) {
   return (
     <Field name={props.name} label={props.label} error={props.error}>
@@ -130,6 +131,7 @@ function InputField(props: {
           type={props.type ?? "text"}
           inputMode={props.inputMode}
           defaultValue={props.defaultValue}
+          max={props.max}
           autoComplete="off"
         />
       )}
@@ -172,7 +174,14 @@ export function PurchaseForm({ today, options, onSaved, onClose }: FormProps) {
     <Modal title="Новое поступление" onClose={onClose}>
       <form onSubmit={onSubmit} noValidate className="form">
         <SelectField name="productId" label="Товар" options={options} error={errors.productId} />
-        <InputField name="date" label="Дата" type="date" defaultValue={today} error={errors.date} />
+        <InputField
+          name="date"
+          label="Дата"
+          type="date"
+          defaultValue={today}
+          max={today}
+          error={errors.date}
+        />
         <div className="field-row">
           <InputField
             name="quantity"
@@ -206,7 +215,14 @@ export function SaleForm({ today, options, onSaved, onClose }: FormProps) {
           options={options}
           error={errors.listingId}
         />
-        <InputField name="date" label="Дата" type="date" defaultValue={today} error={errors.date} />
+        <InputField
+          name="date"
+          label="Дата"
+          type="date"
+          defaultValue={today}
+          max={today}
+          error={errors.date}
+        />
         <div className="field-row">
           <InputField
             name="quantity"

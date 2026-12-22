@@ -25,6 +25,7 @@ export default async function setup(): Promise<void> {
   execFileSync(
     process.execPath,
     ["node_modules/prisma/build/index.js", "migrate", "deploy"],
-    { env: { ...process.env, DATABASE_URL: url }, stdio: "pipe" },
+    // DIRECT_URL важнее DATABASE_URL: без подмены миграции ушли бы в базу из .env.
+    { env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url }, stdio: "pipe" },
   );
 }

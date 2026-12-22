@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { IsoDate } from "@/lib/date";
 
 /** Верхняя граница колонок Int в PostgreSQL. */
 const INT_MAX = 2_147_483_647;
@@ -22,23 +23,29 @@ export const periodSchema = z
     path: ["from"],
   });
 
-export const addPurchaseSchema = z.object({
-  productId: id("Выберите товар"),
-  date: isoDateSchema,
-  quantity,
-  unitCost: kopecks,
-});
+/** Операции вносят по факту, поэтому дата не может быть в будущем. */
+const operationDate = (today: IsoDate) =>
+  isoDateSchema.refine((date) => date <= today, "Дата не может быть позже сегодняшней");
 
-export const addSaleSchema = z.object({
-  listingId: id("Выберите товар и площадку"),
-  date: isoDateSchema,
-  quantity,
-  unitPrice: kopecks,
-  commission: kopecks,
-  logistics: kopecks,
-  advertising: kopecks,
-});
+export const addPurchaseSchema = (today: IsoDate) =>
+  z.object({
+    productId: id("Выберите товар"),
+    date: operationDate(today),
+    quantity,
+    unitCost: kopecks,
+  });
+
+export const addSaleSchema = (today: IsoDate) =>
+  z.object({
+    listingId: id("Выберите товар и площадку"),
+    date: operationDate(today),
+    quantity,
+    unitPrice: kopecks,
+    commission: kopecks,
+    logistics: kopecks,
+    advertising: kopecks,
+  });
 
 export type Period = z.infer<typeof periodSchema>;
-export type AddPurchaseInput = z.infer<typeof addPurchaseSchema>;
-export type AddSaleInput = z.infer<typeof addSaleSchema>;
+export type AddPurchaseInput = z.infer<ReturnType<typeof addPurchaseSchema>>;
+export type AddSaleInput = z.infer<ReturnType<typeof addSaleSchema>>;

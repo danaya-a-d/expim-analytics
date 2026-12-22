@@ -1,18 +1,25 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 import type { ProfitMetrics } from "@/domain/profit";
+import { addDays, todayInMoscow } from "@/lib/date";
 import { rub } from "@/lib/money";
 import { createPrismaClient } from "@/server/db";
-import { addPurchase, addSale, NotFoundError, SaleRejectedError } from "@/server/operations";
+import * as operations from "@/server/operations";
+import { NotFoundError, SaleRejectedError } from "@/server/operations";
 import { getProfitReport } from "@/server/profit-report";
 import { getOperationBounds, listPurchases, listSales } from "@/server/lists";
 import { getSaleDetails } from "@/server/sale-details";
-import type { AddSaleInput } from "@/server/schemas";
+import type { AddPurchaseInput, AddSaleInput } from "@/server/schemas";
 import { getStockReport } from "@/server/stock-report";
 import { seedDatabase } from "@/server/seed-data";
 import { getTestDatabaseUrl } from "./test-database";
 
 const prisma = createPrismaClient(getTestDatabaseUrl());
+/** Фиксированное «сегодня»: тесты не зависят от даты запуска. */
+const TODAY = "2026-12-08";
+const addPurchase = (db: typeof prisma, input: AddPurchaseInput) =>
+  operations.addPurchase(db, input, TODAY);
+const addSale = (db: typeof prisma, input: AddSaleInput) => operations.addSale(db, input, TODAY);
 const ALL = { from: "2026-12-01", to: "2026-12-31" };
 
 let productA: number;
@@ -289,5 +296,26 @@ describe("операции", () => {
       addPurchase(prisma, { productId: 999_999, date: "2026-12-02", quantity: 1, unitCost: 1 }),
     ).rejects.toBeInstanceOf(NotFoundError);
     expect(await snapshot()).toEqual(before);
+  });
+
+  it("дата позже сегодняшней отклоняется с ошибкой у поля, сегодняшняя проходит", async () => {
+    const before = await snapshot();
+    const future = { issues: [{ path: ["date"], message: "Дата не может быть позже сегодняшней" }] };
+
+    await expect(addSale(prisma, saleInput({ date: "2026-12-09" }))).rejects.toMatchObject(future);
+    await expect(
+      addPurchase(prisma, { productId: productA, date: "2026-12-09", quantity: 1, unitCost: rub(900) }),
+    ).rejects.toMatchObject(future);
+    expect(await snapshot()).toEqual(before);
+
+    await addPurchase(prisma, { productId: productA, date: TODAY, quantity: 1, unitCost: rub(900) });
+    await addSale(prisma, saleInput({ date: TODAY }));
+    expect(await prisma.sale.count()).toBe(4);
+  });
+
+  it("без явной даты «сегодня» берётся по Москве", async () => {
+    const tomorrow = addDays(todayInMoscow(), 1);
+
+    await expect(operations.addSale(prisma, saleInput({ date: tomorrow }))).rejects.toBeInstanceOf(ZodError);
   });
 });

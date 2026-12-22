@@ -14,7 +14,8 @@
     "db:seed": "prisma db seed",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "vercel-build": "prisma migrate deploy && next build"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
