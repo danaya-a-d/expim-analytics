@@ -1,26 +1,42 @@
 # EXPIM Analytics
 
 Прототип управленческой аналитики для продаж на Ozon и Wildberries.
+
+**Демо: https://expim-analytics-eight.vercel.app/**
+
+| Что | Где |
+|---|---|
+| Задание №1: архитектура и структура данных | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), SQL-описание базы — [prisma/migrations](prisma/migrations) |
+| Задание №2: работающий прототип | [демо](https://expim-analytics-eight.vercel.app/) или [локальный запуск](#запуск), код — [src](src) |
+| Задание №3: развитие и эксплуатация | [docs/ANSWERS.md](docs/ANSWERS.md) |
+| Что сделано, ограничения и дальнейшие шаги | [docs/ANSWERS.md](docs/ANSWERS.md#что-сделано-и-что-дальше) |
+| SQL-запрос для отчётности | [src/server/profit-report.ts](src/server/profit-report.ts) — прибыль, [src/server/stock-report.ts](src/server/stock-report.ts) — остатки |
+| Тесты | [src/domain/fifo.test.ts](src/domain/fifo.test.ts) — FIFO, [tests/integration/reports.test.ts](tests/integration/reports.test.ts) — отчёты и операции на PostgreSQL; остальные — `*.test.ts` рядом с кодом |
+
 Одна страница показывает прибыль, расходы и остатки за период. Из любого показателя прибыли можно дойти до отдельной продажи и формулы её расчёта.
 
 Стек: Next.js (App Router), TypeScript, PostgreSQL 16, Prisma 7, Vitest.
 
 ## Запуск
 
-Нужны Node.js 22.12+ и Docker.
+Нужны Git, Node.js 22.12+ и запущенный Docker. Порты 5433 и 3000 должны быть свободны. Команды подходят для Bash и PowerShell.
 
 ```bash
+git clone https://github.com/danaya-a-d/expim-analytics.git
+cd expim-analytics
 cp .env.example .env
 docker compose up -d --wait   # PostgreSQL на порту 5433
-npm install
+npm ci
 npm run db:migrate
 npm run db:seed               # очищает все таблицы и загружает данные из задания
 npm run dev                   # http://localhost:3000
 ```
 
+На странице должны быть прибыль 1 610 ₽ и остатки 2 800 ₽.
+
 Production-сборка: `npm run build`, затем `npm start`.
 
-Проверки: `npm test`, `npm run typecheck`, `npm run lint`.
+Проверки: `npm test`, `npm run typecheck`, `npm run lint`. Их же и production-сборку запускает GitHub Actions на каждый push и pull request: [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 Интеграционные тесты работают с отдельной базой из `TEST_DATABASE_URL`. Она создаётся автоматически, её имя должно заканчиваться на `_test`. Без базы можно запустить `npm run test:unit`.
 

@@ -191,7 +191,7 @@ export function PurchaseForm({ today, options, onSaved, onClose }: FormProps) {
           />
           <InputField
             name="unitCost"
-            label="Цена закупки за штуку, ₽"
+            label="Цена за штуку, ₽"
             inputMode="decimal"
             error={errors.unitCost}
           />
@@ -232,7 +232,7 @@ export function SaleForm({ today, options, onSaved, onClose }: FormProps) {
           />
           <InputField
             name="unitPrice"
-            label="Цена продажи за штуку, ₽"
+            label="Цена за штуку, ₽"
             inputMode="decimal"
             error={errors.unitPrice}
           />
